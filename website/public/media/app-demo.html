@@ -490,11 +490,22 @@ fit(); addEventListener('resize', fit);
 const qs = new URLSearchParams(location.search);
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let playing = false, clock = 0, last = 0, onScreen = false;
+let lastPost = 0;
+function report(force) { // tell the page which step is showing (it lights the matching caption)
+  const now = performance.now();
+  if (!force && now - lastPost < 90) return;
+  lastPost = now;
+  if (parent !== window) parent.postMessage({ baymaxDemo: clock }, location.origin);
+}
+addEventListener('message', (e) => {
+  if (e.origin !== location.origin || typeof e.data?.baymaxSeek !== 'number') return;
+  clock = ((e.data.baymaxSeek % DUR) + DUR) % DUR; render(clock); report(true);
+});
 function frame() {
   if (!playing) return;
   const now = performance.now();
   clock = (clock + Math.max(0, Math.min(0.1, (now - last) / 1000))) % DUR; last = now;
-  render(clock); requestAnimationFrame(frame);
+  render(clock); report(); requestAnimationFrame(frame);
 }
 function play() { if (playing || still || qs.has('t')) return; playing = true; last = performance.now(); requestAnimationFrame(frame); }
 function pause() { playing = false; }

@@ -348,7 +348,7 @@ function makeAurora() {
         float b2 = blob(p, vec2(0.6 + 0.1 * cos(t * 1.8 - s * 1.3), -0.18 + 0.12 * sin(t * 1.3 + s * 0.8)), 0.58);
         float b3 = blob(p, vec2(0.1 * sin(t * 1.1 + s * 2.2), -0.62 + 0.1 * cos(t * 2.4)), 0.5);
         float b4 = blob(p, vec2(0.35 * cos(t * 0.9 + s), 0.58 + 0.06 * sin(t * 1.9 - s)), 0.42);
-        float k = mix(0.9, 0.75, uLight);
+        float k = mix(0.7, 0.75, uLight);
         col = mix(col, uC1, b1 * k);
         col = mix(col, uC2, b2 * k * 0.9);
         col = mix(col, uC3, b3 * k * mix(0.55, 0.7, uLight));
@@ -366,7 +366,7 @@ function makeAurora() {
         col = mix(col, lit, rev);
         // vignette (dark only)
         float v = smoothstep(1.25, 0.25, length(vUv - 0.5) * 1.6);
-        col *= mix(mix(0.72, 1.0, v), 1.0, uLight);
+        col *= mix(mix(0.6, 1.0, v), 1.0, uLight);
         // dither
         col += (hash(vUv * uRes + fract(uTime)) - 0.5) / 255.0 * 1.5;
         gl_FragColor = vec4(col, 1.0);

@@ -5,6 +5,7 @@ import { Director } from './director.js';
 import { Labels } from './labels.js';
 import { initLiquidGlass, initSheen } from './glass.js';
 import { initWalls } from './walls.js';
+import { initDemos, initTour } from './demos.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const root = document.documentElement;
@@ -50,6 +51,10 @@ const io = new IntersectionObserver((entries) => {
     io.unobserve(e.target);
   }
 }, { threshold: 0.18, rootMargin: '0px 0px -6% 0px' });
+
+// ---------------- app tour + feature demos ----------------
+initTour();
+initDemos({ reduced });
 
 // ---------------- safety walls ----------------
 initWalls(document.getElementById('walls'), { reduced });
