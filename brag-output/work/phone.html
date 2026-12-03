@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=390, initial-scale=1" />
+<title>Baymax app loop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #04141A; --surface: rgba(16, 44, 53, .58); --surface-2: rgba(18, 49, 59, .78);
+    --outline: rgba(120, 190, 205, .14); --outline-2: #2B525E;
+    --t1: #E6F6F9; --t2: #9FBCC6; --t3: #7A97A1;
+    --p: #22D3EE; --p-strong: #67E8F9; --p-soft: #0E3A45; --on-p: #03181E; --on-p-soft: #A5F3FC;
+    --ok: #34D399; --ok-soft: #0F3B2E; --warn: #FBBF24; --info: #60A5FA;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 390px; height: 872px; overflow: hidden; background: var(--bg); }
+  body { font-family: 'Figtree', system-ui, sans-serif; color: var(--t1); -webkit-font-smoothing: antialiased; }
+  #phone { position: relative; width: 390px; height: 872px; overflow: hidden; background: var(--bg); }
+  svg { display: block; }
+  .ico { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .fill { fill: currentColor; stroke: none; }
+
+  /* aurora */
+  .aurora { position: absolute; inset: -40px; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .55; }
+  .b1 { width: 330px; height: 330px; background: #0E7490; left: -60px; top: -70px; }
+  .b2 { width: 300px; height: 300px; background: #047857; right: -90px; top: 230px; opacity: .45; }
+  .b3 { width: 320px; height: 320px; background: #1D4ED8; left: -110px; top: 560px; opacity: .38; }
+  .b4 { width: 280px; height: 280px; background: #155E75; right: -70px; top: 760px; }
+
+  /* status bar */
+  .status { position: absolute; left: 0; right: 0; top: 0; height: 46px; display: flex; align-items: center; justify-content: space-between; padding: 6px 26px 0 30px; z-index: 40; font-weight: 600; font-size: 15px; }
+  .status .r { display: flex; gap: 6px; align-items: center; }
+  .home-ind { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: rgba(230, 246, 249, .75); z-index: 40; }
+
+  .scr { position: absolute; inset: 0; padding: 58px 20px 0; will-change: transform, opacity; }
+  .row { display: flex; align-items: center; }
+  .between { justify-content: space-between; }
+  .circle-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--outline); box-shadow: inset 0 1px 0 rgba(255,255,255,.12); position: relative; }
+  .circle-btn .dot { position: absolute; right: 9px; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 2px var(--bg); }
+  h1 { font-size: 29px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.12; }
+  h2 { font-size: 19px; font-weight: 700; letter-spacing: -0.2px; }
+  .sub { color: var(--t2); font-size: 14.5px; margin-top: 4px; }
+  .card { background: var(--surface); border: 1px solid var(--outline); border-radius: 24px; box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 18px 40px -24px rgba(0,0,0,.8); }
+  .glass { backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
+  .btn { height: 54px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 16.5px; font-weight: 700; }
+  .btn.primary { background: linear-gradient(180deg, #4ee1f4, #22D3EE 55%, #1cc3dc); color: var(--on-p); box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 14px 30px -14px rgba(34,211,238,.8); }
+  .btn.soft { background: var(--p-soft); color: var(--on-p-soft); border: 1px solid rgba(103,232,249,.2); }
+  .btn.locked { background: var(--surface-2); color: var(--t2); border: 1px solid var(--outline); }
+  .spin { width: 18px; height: 18px; border-radius: 50%; border: 2.4px solid currentColor; border-right-color: transparent; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 15px; border-radius: 999px; font-size: 14.5px; font-weight: 600; background: var(--surface); border: 1px solid var(--outline); color: var(--t1); }
+  .chip.sel { background: var(--p-soft); border-color: rgba(34,211,238,.55); color: var(--on-p-soft); }
+  .chip.sm { height: 28px; padding: 0 11px; font-size: 12.5px; }
+  .pill-ok { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-size: 13px; font-weight: 700; }
+  .pill-ok i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+
+  /* steps bar */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 18px; }
+  .steps div { height: 5px; border-radius: 3px; background: rgba(120,190,205,.18); overflow: hidden; }
+  .steps div b { display: block; height: 100%; background: var(--p); border-radius: 3px; transform-origin: left; }
+  .steps-l { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--t2); }
+
+  /* home */
+  .start { margin-top: 22px; padding: 22px 20px 20px; border-radius: 28px; position: relative; overflow: hidden;
+    background: linear-gradient(135deg, rgba(14,116,144,.95), rgba(13,148,170,.85) 55%, rgba(34,211,238,.75));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 24px 50px -24px rgba(34,211,238,.6); border: 1px solid rgba(255,255,255,.16); }
+  .start h3 { font-size: 21px; font-weight: 750; letter-spacing: -.3px; }
+  .start p { font-size: 14.5px; color: rgba(230,246,249,.86); width: 205px; margin-top: 8px; line-height: 1.42; }
+  .start .orb { position: absolute; right: 20px; top: 56px; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.9), rgba(165,243,252,.6) 35%, rgba(34,211,238,.5) 70%); box-shadow: 0 0 30px rgba(165,243,252,.6); color: #0b5566; }
+  .start .pill { display: inline-flex; align-items: center; gap: 7px; margin-top: 16px; height: 32px; padding: 0 13px; border-radius: 999px; background: rgba(3,24,30,.28); font-size: 13px; font-weight: 600; }
+  .empty { display: flex; gap: 14px; align-items: center; padding: 18px; margin-top: 12px; }
+  .empty .ic { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: var(--p-soft); color: var(--p); flex: none; }
+  .empty p { font-size: 14px; color: var(--t2); line-height: 1.4; }
+  .empty b { display: block; font-size: 15px; color: var(--t1); font-weight: 700; margin-bottom: 2px; }
+  .nav { position: absolute; left: 14px; bottom: 22px; display: flex; align-items: center; gap: 10px; z-index: 5; }
+  .tabs { width: 280px; height: 66px; border-radius: 34px; display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px; background: rgba(12,36,44,.72); border: 1px solid var(--outline); box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 20px 40px -20px #000; }
+  .tab { display: grid; justify-items: center; align-content: center; gap: 3px; font-size: 11.5px; font-weight: 600; color: var(--t2); border-radius: 28px; }
+  .tab.on { background: var(--p-soft); color: var(--p); }
+  .tab .ico { width: 21px; height: 21px; }
+  .fab { width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #67e8f9, #22D3EE 55%, #0e9fb8); color: var(--on-p); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 16px 32px -12px rgba(34,211,238,.8); }
+
+  /* vitals */
+  .ringwrap { position: relative; width: 220px; height: 220px; margin: 34px auto 0; }
+  .ringwrap svg { position: absolute; inset: 0; width: 220px; height: 220px; transform: rotate(-90deg); }
+  .ringwrap circle { fill: none; stroke-width: 9; stroke-linecap: round; }
+  .ring-c { position: absolute; inset: 0; display: grid; place-items: center; }
+  .ring-ic { position: absolute; width: 64px; height: 64px; display: grid; place-items: center; }
+  .ring-ic svg { position: static; width: 46px; height: 46px; transform: none; }
+  .status-line { text-align: center; margin-top: 14px; min-height: 22px; font-size: 15px; color: var(--t2); font-weight: 500; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 26px; }
+  .tile { padding: 14px 12px 12px; border-radius: 20px; }
+  .tile small { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--t2); }
+  .tile small svg { width: 14px; height: 14px; }
+  .tile b { display: block; margin-top: 8px; font-size: 27px; font-weight: 800; letter-spacing: -.8px; font-variant-numeric: tabular-nums; line-height: 1; }
+  .tile b span { font-size: 13px; font-weight: 600; color: var(--t2); letter-spacing: 0; margin-left: 2px; }
+  .tile .ok { display: inline-flex; margin-top: 9px; height: 22px; padding: 0 8px; border-radius: 999px; align-items: center; font-size: 11.5px; font-weight: 700; color: var(--ok); background: var(--ok-soft); }
+  .bottom-btn { position: absolute; left: 20px; right: 20px; bottom: 40px; }
+
+  /* symptoms */
+  .lbl { font-size: 13px; font-weight: 700; color: var(--t2); letter-spacing: .5px; text-transform: uppercase; margin-top: 22px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+  .field { margin-top: 20px; height: 54px; border-radius: 18px; padding: 0 18px; display: flex; align-items: center; font-size: 16px; color: var(--t1); background: var(--surface); border: 1px solid var(--outline); }
+  .field.focus { border-color: rgba(34,211,238,.6); box-shadow: 0 0 0 4px rgba(34,211,238,.12); }
+  .field .ph { color: var(--t3); }
+  .caret { display: inline-block; width: 2px; height: 20px; background: var(--p); margin-left: 1px; vertical-align: -4px; }
+
+  /* question */
+  .ask { margin-top: 18px; padding: 18px 16px 10px; }
+  .ask .who { display: flex; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 700; color: var(--p); }
+  .ask .who i { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--p); color: var(--on-p); }
+  .ask h3 { font-size: 19px; font-weight: 750; line-height: 1.3; margin-top: 12px; letter-spacing: -.2px; }
+  .opt { margin-top: 10px; height: 54px; border-radius: 16px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; font-weight: 600; background: rgba(255,255,255,.03); border: 1px solid var(--outline); }
+  .opt.sel { background: var(--p-soft); border-color: rgba(34,211,238,.55); color: var(--on-p-soft); }
+  .opt .ico { width: 18px; height: 18px; color: var(--t3); }
+  .opt.sel .ico { color: var(--p); }
+
+  /* results */
+  .self { margin-top: 18px; padding: 18px; border-radius: 24px; background: linear-gradient(160deg, rgba(52,211,153,.16), rgba(15,59,46,.55)); border: 1px solid rgba(52,211,153,.28); }
+  .self .hd { display: flex; gap: 12px; align-items: center; }
+  .self .ci { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: #04241a; flex: none; }
+  .self h3 { font-size: 21px; font-weight: 800; color: var(--ok); letter-spacing: -.3px; }
+  .self .hd p { font-size: 13.5px; color: var(--t2); }
+  .self > p { margin-top: 12px; font-size: 15px; line-height: 1.45; color: var(--t1); }
+  .med { margin-top: 14px; padding: 16px; }
+  .med .hd { display: flex; gap: 12px; }
+  .med .mi { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: var(--p-soft); color: var(--p); flex: none; }
+  .med h4 { font-size: 17px; font-weight: 750; letter-spacing: -.2px; }
+  .med .hd p { font-size: 13px; color: var(--t2); }
+  .dl { display: grid; grid-template-columns: 96px 1fr; row-gap: 8px; margin-top: 14px; font-size: 14px; }
+  .dl dt { color: var(--t2); } .dl dd { font-weight: 600; }
+  .comp { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; height: 28px; padding: 0 11px; border-radius: 999px; background: var(--p-soft); color: var(--on-p-soft); font-size: 12.5px; font-weight: 700; }
+  .topbar { position: absolute; left: 0; right: 0; top: 0; height: 54px; z-index: 5; background: rgba(4,20,26,.84); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); border-bottom: 1px solid rgba(120,190,205,.1); opacity: 0; }
+  .float-btn { position: absolute; left: 20px; right: 20px; bottom: 40px; z-index: 6; }
+
+  /* medicines */
+  .seg { margin-top: 18px; height: 46px; border-radius: 23px; padding: 4px; display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border: 1px solid var(--outline); font-size: 14.5px; font-weight: 600; color: var(--t2); }
+  .seg div { display: grid; place-items: center; border-radius: 19px; }
+  .seg .on { background: var(--p-soft); color: var(--p); }
+  .course { margin-top: 12px; padding: 18px 16px 16px; }
+  .course .meta { display: flex; justify-content: space-between; margin-top: 14px; font-size: 13.5px; color: var(--t2); }
+  .bar { height: 5px; border-radius: 3px; background: rgba(120,190,205,.16); margin-top: 8px; overflow: hidden; }
+  .bar b { display: block; height: 100%; background: var(--p); border-radius: 3px; transform-origin: left; }
+  .course .btn { margin-top: 16px; height: 50px; font-size: 15.5px; }
+
+  /* toast */
+  .toast { position: absolute; left: 20px; right: 20px; bottom: 118px; z-index: 30; display: flex; gap: 11px; align-items: center; padding: 13px 16px; border-radius: 20px;
+    background: rgba(15,59,46,.92); border: 1px solid rgba(52,211,153,.4); color: var(--t1); font-size: 14.5px; font-weight: 600; box-shadow: 0 20px 40px -18px #000; }
+  .toast i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: #04241a; flex: none; }
+
+  /* touch */
+  .touch { position: absolute; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; z-index: 50; pointer-events: none;
+    background: rgba(255,255,255,.22); border: 1.5px solid rgba(255,255,255,.6); box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .ripple { position: absolute; left: 0; top: 0; width: 100px; height: 100px; margin: -50px 0 0 -50px; border-radius: 50%; z-index: 49; pointer-events: none; border: 2px solid rgba(165,243,252,.8); }
+</style>
+</head>
+<body>
+<div id="phone">
+  <div class="aurora"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="blob b4"></div></div>
+
+  <div class="status"><span>9:41</span><span class="r">
+    <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#E6F6F9"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#E6F6F9"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#E6F6F9"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#E6F6F9"/></svg>
+    <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5 10.4 9a3.4 3.4 0 0 0-4.8 0Z M3.3 6.8a6.6 6.6 0 0 1 9.4 0l-1.5 1.5a4.5 4.5 0 0 0-6.4 0Z M1 4.5a9.9 9.9 0 0 1 14 0l-1.4 1.4a7.9 7.9 0 0 0-11.2 0Z" fill="#E6F6F9"/></svg>
+    <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" stroke="#E6F6F9" opacity=".5" fill="none"/><rect x="2" y="2" width="18" height="9" rx="2" fill="#E6F6F9"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="#E6F6F9" opacity=".5"/></svg>
+  </span></div>
+
+  <!-- A: Home -->
+  <section class="scr" id="A">
+    <div class="row between" style="justify-content:flex-end"><div class="circle-btn glass"><svg class="ico" viewBox="0 0 24 24"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg><span class="dot"></span></div></div>
+    <div class="row between" style="margin-top:12px">
+      <div><h1>Good evening, Asha</h1><p class="sub">Thursday, 3 December</p></div>
+    </div>
+    <div class="start" id="startCard">
+      <h3>Start a check-up</h3>
+      <p>Measure your vitals, describe how you feel and get guidance in about two minutes.</p>
+      <div class="orb"><svg class="ico" viewBox="0 0 24 24" style="width:30px;height:30px"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M6.5 12h2.5l1.6-3 2.6 6 1.6-3h2.7"/></svg></div>
+      <span class="pill"><svg class="ico" viewBox="0 0 24 24" style="width:15px;height:15px"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>No check-ups yet</span>
+    </div>
+    <h2 style="margin-top:28px">Your vitals</h2>
+    <div class="card glass empty"><span class="ic"><svg class="ico" viewBox="0 0 24 24"><path d="M3 17l5-5 4 3 7-8"/><path d="M15 7h4v4"/></svg></span><p>Your readings and trends appear here after your first check-up.</p></div>
+    <div class="row between" style="margin-top:26px"><h2>Today’s medicines</h2><span style="color:var(--p);font-weight:650;font-size:15px">See all</span></div>
+    <div class="card glass empty"><span class="ic"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 10v3l2 1.5M5 4 3 6M19 4l2 2"/></svg></span><p><b>No doses scheduled today</b>Add a medicine to get reminders and track doses.</p></div>
+    <div class="nav">
+      <div class="tabs glass">
+        <div class="tab on"><svg class="ico" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/></svg>Home</div>
+        <div class="tab"><svg class="ico" viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="17" rx="3"/><path d="M9.5 12h5M12 9.5v5"/></svg>Medicines</div>
+        <div class="tab"><svg class="ico" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Visits</div>
+        <div class="tab"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg>Profile</div>
+      </div>
+      <div class="fab"><svg class="ico" viewBox="0 0 24 24" style="width:26px;height:26px"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M6.5 12h2.5l1.6-3 2.6 6 1.6-3h2.7"/></svg></div>
+    </div>
+  </section>
+
+  <!-- B: Vitals -->
+  <section class="scr" id="B">
+    <div class="row between"><div class="circle-btn glass"><svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div><span class="pill-ok"><i></i>Baymax connected</span></div>
+    <h1 style="margin-top:16px">Your vitals</h1>
+    <div class="steps"><div><b data-step="b0"></b></div><div><b style="transform:scaleX(0)"></b></div><div><b style="transform:scaleX(0)"></b></div></div>
+    <div class="steps-l"><span style="color:var(--t1)">Vitals</span><span>Symptoms</span><span>Results</span></div>
+    <div class="ringwrap">
+      <svg viewBox="0 0 196 196"><circle cx="98" cy="98" r="86" stroke="rgba(120,190,205,.16)"/><circle id="ring" cx="98" cy="98" r="86" stroke="url(#rg)" stroke-dasharray="540.35" stroke-dashoffset="540.35"/>
+        <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#67E8F9"/><stop offset="1" stop-color="#34D399"/></linearGradient></defs></svg>
+      <div class="ring-c">
+        <span class="ring-ic" id="icHeart" style="color:#fb7185"><svg viewBox="0 0 24 24"><path class="fill" d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.6 1.1 5 2.9 1.4-1.8 2.9-2.9 5-2.9 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z"/></svg></span>
+        <span class="ring-ic" id="icTemp" style="color:#fb923c"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.2"><path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0Z"/><path d="M12 9v7"/></svg></span>
+        <span class="ring-ic" id="icDone" style="color:var(--ok)"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+        <span class="ring-ic" id="icIdle" style="color:var(--p)"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M6.5 12h2.5l1.6-3 2.6 6 1.6-3h2.7"/></svg></span>
+      </div>
+    </div>
+    <p class="status-line" id="statusLine"></p>
+    <div class="tiles">
+      <div class="tile card glass"><small><svg class="fill" viewBox="0 0 24 24" style="color:#fb7185"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2.1 0 3.6 1.1 5 2.9 1.4-1.8 2.9-2.9 5-2.9 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z"/></svg>Heart rate</small><b><em id="vHr" style="font-style:normal">--</em><span>bpm</span></b><span class="ok" data-ok="0">Normal</span></div>
+      <div class="tile card glass"><small><svg class="ico" viewBox="0 0 24 24" style="color:var(--p)"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11Z"/></svg>SpO₂</small><b><em id="vO2" style="font-style:normal">--</em><span>%</span></b><span class="ok" data-ok="1">Normal</span></div>
+      <div class="tile card glass"><small><svg class="ico" viewBox="0 0 24 24" style="color:#fb923c"><path d="M10 14.5V5a2 2 0 1 1 4 0v9.5a4 4 0 1 1-4 0Z"/></svg>Temp</small><b><em id="vT" style="font-style:normal">--</em><span>°C</span></b><span class="ok" data-ok="2">Normal</span></div>
+    </div>
+    <div class="bottom-btn"><div class="btn primary" id="readBtn"><span id="readSpin" class="spin"></span><span id="readLbl">Take reading</span></div></div>
+  </section>
+
+  <!-- C: Symptoms -->
+  <section class="scr" id="C">
+    <div class="row between"><div class="circle-btn glass"><svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div></div>
+    <h1 style="margin-top:16px">How do you feel?</h1>
+    <div class="steps"><div><b></b></div><div><b data-step="c1"></b></div><div><b style="transform:scaleX(0)"></b></div></div>
+    <div class="steps-l"><span>Vitals</span><span style="color:var(--t1)">Symptoms</span><span>Results</span></div>
+    <p class="sub" style="margin-top:18px;font-size:15px">Pick what fits, or describe it in your own words.</p>
+    <p class="lbl">Common</p>
+    <div class="chips">
+      <span class="chip" id="chFever">Fever</span><span class="chip">Headache</span><span class="chip">Cough</span><span class="chip">Sore throat</span>
+      <span class="chip">Runny nose</span><span class="chip" id="chSneeze">Sneezing</span><span class="chip">Body ache</span><span class="chip">Tiredness</span>
+      <span class="chip">Nausea</span><span class="chip">Dizziness</span><span class="chip">Stomach cramps</span><span class="chip">Rash</span>
+    </div>
+    <div class="field" id="field"><span id="fieldTxt"></span><span class="caret" id="caret"></span><span class="ph" id="fieldPh">Anything else?</span></div>
+    <div class="bottom-btn"><div class="btn primary" id="anBtn"><span id="anSpin" class="spin"></span><span id="anLbl">Analyse</span></div></div>
+  </section>
+
+  <!-- D: Question -->
+  <section class="scr" id="D">
+    <div class="row between"><div class="circle-btn glass"><svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div></div>
+    <h1 style="margin-top:16px">One quick question</h1>
+    <div class="steps"><div><b></b></div><div><b></b></div><div><b data-step="d2"></b></div></div>
+    <div class="steps-l"><span>Vitals</span><span>Symptoms</span><span style="color:var(--t1)">Results</span></div>
+    <p style="margin-top:20px;font-size:15px;font-weight:650">What Baymax understood</p>
+    <div class="chips" style="margin-top:10px"><span class="chip sm sel" id="uFever">Fever</span><span class="chip sm sel" id="uSneeze">Sneezing</span></div>
+    <div class="card glass ask">
+      <div class="who"><i><svg class="ico" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M4 12h3l2-4 3 8 2-4h6"/></svg></i>Baymax asks</div>
+      <h3>Do you have any of the following history or symptoms?</h3>
+      <div class="opt">Liver disease or heavy alcohol use<svg class="ico" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+      <div class="opt">Severe breathing difficulty<svg class="ico" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+      <div class="opt" id="optNone">None of the above<svg class="ico" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></div>
+    </div>
+  </section>
+
+  <!-- E: Results -->
+  <section class="scr" id="E">
+    <div id="Escroll">
+      <div class="row between"><div class="circle-btn glass"><svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div></div>
+      <h1 style="margin-top:16px">Your results</h1>
+      <div class="steps"><div><b></b></div><div><b></b></div><div><b></b></div></div>
+      <div class="steps-l"><span>Vitals</span><span>Symptoms</span><span style="color:var(--t1)">Results</span></div>
+      <div class="self" data-in="0">
+        <div class="hd"><span class="ci"><svg class="ico" viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div><h3>Self-care</h3><p>You can likely manage this at home.</p></div></div>
+        <p>Recommended: Paracetamol (Acetaminophen) for pain and fever relief. Also: Cetirizine for allergic and cold symptoms.</p>
+      </div>
+      <h2 style="margin-top:22px" data-in="1">Recommended medicines</h2>
+      <div class="card glass med" data-in="2">
+        <div class="hd"><span class="mi"><svg class="ico" viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="17" rx="3"/><path d="M9.5 12h5M12 9.5v5"/></svg></span><div><h4>Paracetamol (Acetaminophen)</h4><p>For pain and fever relief</p></div></div>
+        <dl class="dl"><dt>Dose</dt><dd>650 mg</dd><dt>How often</dt><dd>Min 6 hours apart</dd><dt>Max per day</dt><dd>3 tablets (1,950 mg)</dd></dl>
+        <span class="comp"><svg class="ico" viewBox="0 0 24 24" style="width:14px;height:14px"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 12h16M12 4v16"/></svg>Compartment 1 in your Baymax</span>
+      </div>
+      <div class="card glass med" data-in="3">
+        <div class="hd"><span class="mi"><svg class="ico" viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="17" rx="3"/><path d="M9.5 12h5M12 9.5v5"/></svg></span><div><h4>Cetirizine</h4><p>For allergic and cold symptoms</p></div></div>
+        <dl class="dl"><dt>Dose</dt><dd>10 mg</dd><dt>How often</dt><dd>Once a day</dd></dl>
+        <span class="comp"><svg class="ico" viewBox="0 0 24 24" style="width:14px;height:14px"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 12h16M12 4v16"/></svg>Compartment 2 in your Baymax</span>
+      </div>
+    </div>
+    <div class="topbar" id="Etop"></div>
+    <div class="float-btn"><div class="btn primary glass" id="saveBtn" style="background:linear-gradient(180deg,rgba(78,225,244,.92),rgba(34,211,238,.9))"><svg class="ico" viewBox="0 0 24 24" style="width:19px;height:19px"><path d="M7 3.5h10a1 1 0 0 1 1 1V21l-6-4-6 4V4.5a1 1 0 0 1 1-1Z"/></svg>Save to history</div></div>
+  </section>
+
+  <!-- F: Medicines -->
+  <section class="scr" id="F">
+    <div class="row between" style="justify-content:flex-end"><div class="circle-btn glass"><svg class="ico" viewBox="0 0 24 24"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg><span class="dot"></span></div></div>
+    <h1 style="margin-top:12px">Medicines</h1>
+    <p class="sub">2 active · from your check-up</p>
+    <div class="seg"><div class="on">Today</div><div>All medicines</div></div>
+    <h2 style="margin-top:24px">From your check-ups</h2>
+    <div class="card glass course">
+      <div class="med" style="padding:0;margin:0"><div class="hd"><span class="mi"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8Z"/><path d="M18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8Z"/></svg></span><div><h4>Paracetamol (650mg)</h4><p>650 mg · Min 6 hours apart</p></div></div></div>
+      <p style="margin-top:12px;font-size:14px;color:var(--t2)">For fever, sneezing</p>
+      <span class="comp" id="fComp"><svg class="ico" viewBox="0 0 24 24" style="width:14px;height:14px"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 12h16M12 4v16"/></svg>Compartment 1 in your Baymax</span>
+      <div class="meta"><span>Day 1 of 3</span><span id="fCount">0 of 3 in the last 24 h</span></div>
+      <div class="bar"><b id="fBar" style="transform:scaleX(0)"></b></div>
+      <div class="btn primary" id="dispBtn"><span id="dispIc"></span><span id="dispLbl">Dispense a dose</span></div>
+    </div>
+    <div class="card glass course" style="opacity:.92">
+      <div class="med" style="padding:0;margin:0"><div class="hd"><span class="mi"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7-4.7-1.8 4.7-1.8Z"/></svg></span><div><h4>Cetirizine (10mg)</h4><p>10 mg · Once a day</p></div></div></div>
+    </div>
+    <div class="nav">
+      <div class="tabs glass">
+        <div class="tab"><svg class="ico" viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/></svg>Home</div>
+        <div class="tab on"><svg class="ico" viewBox="0 0 24 24"><rect x="6" y="3.5" width="12" height="17" rx="3"/><path d="M9.5 12h5M12 9.5v5"/></svg>Medicines</div>
+        <div class="tab"><svg class="ico" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Visits</div>
+        <div class="tab"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/></svg>Profile</div>
+      </div>
+      <div class="fab"><svg class="ico" viewBox="0 0 24 24" style="width:26px;height:26px"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M6.5 12h2.5l1.6-3 2.6 6 1.6-3h2.7"/></svg></div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast1"><i><svg class="ico" viewBox="0 0 24 24" style="width:15px;height:15px;stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Saved — medicines added to your list</div>
+  <div class="toast" id="toast2"><i><svg class="ico" viewBox="0 0 24 24" style="width:15px;height:15px;stroke-width:3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>Paracetamol (650mg) marked as taken</div>
+
+  <div class="ripple" id="ripple"></div>
+  <div class="touch" id="touch"></div>
+  <div class="home-ind"></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lin = (t, a, b) => clamp((t - a) / (b - a));
+const eo = (x) => 1 - Math.pow(1 - x, 3);
+const eio = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const pop = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.exp(-6 * x) * Math.cos(9 * x)); // springy 0→1
+const DUR = 20;
+
+// screens: [enter, exit]; push transitions
+const S = { A: [-1, 2.5], B: [2.45, 7.2], C: [7.15, 11.0], D: [10.95, 13.6], E: [13.55, 16.95], F: [16.9, 19.55] };
+const TAPS = [
+  [2.2, '#startCard', 0.4, 0.55], [3.5, '#readBtn'], [7.0, '#readBtn'], [8.1, '#chFever'], [8.7, '#chSneeze'],
+  [9.05, '#field', 0.3, 0.5], [10.4, '#anBtn'], [13.2, '#optNone'], [16.3, '#saveBtn'], [17.75, '#dispBtn'],
+];
+
+function screen(id, t) {
+  const el = $(id); const [a, b] = S[id];
+  let x = 0, o = 1, s = 1, y = 0;
+  if (id === 'F') { // tab switch: soft rise
+    const pin = eo(lin(t, a + 0.19, a + 0.62)); o = pin; y = (1 - pin) * 26;
+    const pout = eio(lin(t, b, b + 0.25)); o *= 1 - eo(lin(t, b, b + 0.17)); s = 1 - pout * 0.02;
+  } else if (id === 'A') {
+    const pout = eio(lin(t, b, b + 0.25)); x = -pout * 6; o = 1 - eo(lin(t, b, b + 0.17));
+    const pin = eo(lin(t, 19.66, 20)); // loop back in
+    if (t >= 19.66) { x = 0; o = pin; s = 0.985 + 0.015 * pin; }
+  } else {
+    const pin = eo(lin(t, a + 0.19, a + 0.62)); const pout = eio(lin(t, b, b + 0.25));
+    x = (1 - pin) * 26 - pout * 6; o = pin * (1 - eo(lin(t, b, b + 0.17)));
+  }
+  el.style.opacity = o.toFixed(3);
+  el.style.visibility = o < 0.002 ? 'hidden' : 'visible';
+  el.style.transform = `translate(${x.toFixed(2)}%, ${y.toFixed(1)}px) scale(${s.toFixed(4)})`;
+  el.style.zIndex = id === 'A' && t > 19 ? 3 : 1;
+}
+
+function press(el, t, tapT) {
+  const k = lin(t, tapT, tapT + 0.35);
+  const s = t < tapT ? 1 : 1 - 0.04 * Math.sin(Math.PI * clamp(k * 1.6)) ;
+  el.style.transform = `scale(${s.toFixed(4)})`;
+}
+
+function touches(t) {
+  const touch = $('touch'), rip = $('ripple');
+  touch.style.opacity = 0; rip.style.opacity = 0;
+  for (const [tt, sel, fx = 0.5, fy = 0.5] of TAPS) {
+    if (t < tt - 0.45 || t > tt + 0.6) continue;
+    const r = document.querySelector(sel).getBoundingClientRect();
+    const x = r.left + r.width * fx, y = r.top + r.height * fy;
+    const app = eo(lin(t, tt - 0.45, tt - 0.12));
+    const gone = lin(t, tt + 0.22, tt + 0.45);
+    const dx = (1 - app) * 26, dy = (1 - app) * 34;
+    const sc = t < tt ? 1.06 - 0.06 * app : 0.84 + 0.16 * eo(lin(t, tt + 0.08, tt + 0.3));
+    touch.style.opacity = (app * (1 - gone)).toFixed(3);
+    touch.style.transform = `translate(${(x + dx).toFixed(1)}px, ${(y + dy).toFixed(1)}px) scale(${sc.toFixed(3)})`;
+    const rk = lin(t, tt, tt + 0.55);
+    if (t >= tt) { rip.style.opacity = ((1 - rk) * 0.85).toFixed(3); rip.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(0.2 + 0.9 * eo(rk)).toFixed(3)})`; }
+  }
+}
+
+function fadeSwap(el, t, switches, texts) { // text that changes at given times, with a quick dip
+  let i = 0; while (i < switches.length && t >= switches[i]) i++;
+  el.textContent = texts[i];
+  let o = 1;
+  for (const s of switches) { const d = t - s; if (d > -0.12 && d < 0) o = Math.min(o, -d / 0.12); if (d >= 0 && d < 0.18) o = Math.min(o, d / 0.18); }
+  el.style.opacity = o.toFixed(3);
+}
+
+function setVal(el, v) { el.textContent = v ?? '--'; el.style.color = v == null ? 'var(--t3)' : ''; el.style.fontWeight = v == null ? '600' : ''; }
+function show(el, on, k = 1) { el.style.display = on ? '' : 'none'; if (on) el.style.opacity = k; }
+
+function render(t) {
+  t = ((t % DUR) + DUR) % DUR;
+  // aurora drift
+  const blobs = document.querySelectorAll('.blob');
+  blobs.forEach((b, i) => { const a = (t / DUR) * Math.PI * 2; b.style.transform = `translate(${(Math.sin(a + i * 1.7) * 18).toFixed(1)}px, ${(Math.cos(a * 1 + i) * 14).toFixed(1)}px)`; });
+  for (const id of Object.keys(S)) screen(id, t);
+
+  // A: home card press
+  press($('startCard'), t, 2.2);
+
+  // B: vitals
+  document.querySelector('[data-step="b0"]').style.transform = `scaleX(${(0.12 + 0.88 * eo(lin(t, 3.5, 6.4))).toFixed(3)})`;
+  const ringP = eio(lin(t, 3.6, 6.35));
+  $('ring').setAttribute('stroke-dashoffset', (540.35 * (1 - ringP)).toFixed(2));
+  const beat = (() => { const ph = ((t - 3.6) * 72 / 60) % 1; return Math.exp(-ph * 9) * (ph >= 0 ? 1 : 0); })();
+  const ph1 = t >= 3.55 && t < 5.0, ph2 = t >= 5.0 && t < 6.35, done = t >= 6.35;
+  const icK = (a, b) => clamp(Math.min(lin(t, a, a + 0.2), 1 - lin(t, b - 0.15, b)));
+  $('icIdle').style.opacity = (1 - lin(t, 3.45, 3.65)).toFixed(3);
+  $('icHeart').style.opacity = icK(3.55, 5.05).toFixed(3);
+  $('icHeart').style.transform = `scale(${(1 + 0.16 * beat).toFixed(3)})`;
+  $('icTemp').style.opacity = icK(5.0, 6.4).toFixed(3);
+  $('icDone').style.opacity = lin(t, 6.35, 6.55).toFixed(3);
+  $('icDone').style.transform = `scale(${(0.6 + 0.4 * pop(lin(t, 6.35, 6.9))).toFixed(3)})`;
+  fadeSwap($('statusLine'), t, [3.55, 5.0, 6.35], ['Ready when you are. Tap “Take reading”.', 'Put your finger on the sensor', 'Now hold your forehead near the sensor', 'Reading complete']);
+  $('statusLine').style.color = done ? 'var(--ok)' : '';
+  setVal($('vHr'), t < 3.85 ? null : String(Math.round(58 + 14 * eo(lin(t, 3.85, 5.0)))));
+  setVal($('vO2'), t < 4.05 ? null : String(Math.round(94 + 4 * eo(lin(t, 4.05, 5.0)))));
+  setVal($('vT'), t < 5.2 ? null : (35.2 + 1.4 * eo(lin(t, 5.2, 6.3))).toFixed(1));
+  document.querySelectorAll('[data-ok]').forEach((el) => { const k = pop(lin(t, 6.45 + el.dataset.ok * 0.1, 6.95 + el.dataset.ok * 0.1)); el.style.opacity = clamp(k).toFixed(3); el.style.transform = `scale(${(0.7 + 0.3 * k).toFixed(3)})`; });
+  const measuring = t >= 3.5 && t < 6.35;
+  $('readBtn').className = 'btn ' + (measuring ? 'soft' : 'primary');
+  show($('readSpin'), measuring);
+  $('readSpin').style.transform = `rotate(${(t * 360 * 1.4) % 360}deg)`;
+  fadeSwap($('readLbl'), t, [3.5, 6.35], ['Take reading', 'Measuring…', 'Continue']);
+  press($('readBtn'), t, t < 5 ? 3.5 : 7.0);
+
+  // C: symptoms
+  document.querySelector('[data-step="c1"]').style.transform = `scaleX(${(0.15 + 0.5 * eo(lin(t, 8.1, 10.4)) + 0.35 * eo(lin(t, 10.4, 10.9))).toFixed(3)})`;
+  for (const [id, tt] of [['chFever', 8.1], ['chSneeze', 8.7]]) {
+    const el = $(id); const on = t >= tt + 0.05; el.className = 'chip' + (on ? ' sel' : '');
+    const k = pop(lin(t, tt, tt + 0.45)); el.style.transform = `scale(${(t < tt ? 1 : 0.92 + 0.08 * k).toFixed(3)})`;
+  }
+  const typed = 'Started last night';
+  const n = Math.floor(typed.length * lin(t, 9.25, 10.05));
+  $('fieldTxt').textContent = typed.slice(0, n);
+  const focus = t >= 9.05 && t < 10.4;
+  $('field').className = 'field' + (focus ? ' focus' : '');
+  show($('fieldPh'), n === 0 && !focus);
+  $('caret').style.display = focus ? '' : 'none';
+  $('caret').style.opacity = ((t * 2.2) % 1) < 0.55 || (t > 9.25 && t < 10.05) ? 1 : 0;
+  const anOn = t >= 8.15; const analysing = t >= 10.4;
+  $('anBtn').className = 'btn ' + (analysing ? 'soft' : 'primary');
+  $('anBtn').style.opacity = anOn ? 1 : 0.45;
+  show($('anSpin'), analysing); $('anSpin').style.transform = `rotate(${(t * 360 * 1.4) % 360}deg)`;
+  fadeSwap($('anLbl'), t, [10.4], ['Analyse', 'Analysing…']);
+  press($('anBtn'), t, 10.4);
+
+  // D: question
+  document.querySelector('[data-step="d2"]').style.transform = `scaleX(${(0.2 * eo(lin(t, 11.4, 11.9)) + 0.3 * eo(lin(t, 13.2, 13.6))).toFixed(3)})`;
+  for (const [id, tt] of [['uFever', 11.55], ['uSneeze', 11.7]]) { const k = pop(lin(t, tt, tt + 0.5)); $(id).style.opacity = clamp(k * 1.5).toFixed(3); $(id).style.transform = `scale(${(0.6 + 0.4 * k).toFixed(3)})`; }
+  $('optNone').className = 'opt' + (t >= 13.22 ? ' sel' : '');
+  press($('optNone'), t, 13.2);
+
+  // E: results
+  document.querySelectorAll('#E [data-in]').forEach((el) => { const k = eo(lin(t, 13.75 + el.dataset.in * 0.12, 14.35 + el.dataset.in * 0.12)); el.style.opacity = k.toFixed(3); el.style.transform = `translateY(${((1 - k) * 18).toFixed(1)}px)`; });
+  const sc = eio(lin(t, 15.05, 15.95));
+  $('Escroll').style.transform = `translateY(${(-150 * sc).toFixed(1)}px)`;
+  $('Etop').style.opacity = clamp(sc * 3).toFixed(3);
+  press($('saveBtn'), t, 16.3);
+  const t1 = eo(lin(t, 16.42, 16.75)) * (1 - lin(t, 17.55, 17.85));
+  $('toast1').style.opacity = t1.toFixed(3); $('toast1').style.transform = `translateY(${((1 - eo(lin(t, 16.42, 16.75))) * 22).toFixed(1)}px)`;
+
+  // F: medicines + dispense
+  const dispensing = t >= 17.75 && t < 18.5; const taken = t >= 18.5;
+  $('dispBtn').className = 'btn ' + (taken ? 'locked' : dispensing ? 'soft' : 'primary');
+  $('dispIc').innerHTML = dispensing ? `<span class="spin" style="display:block;transform:rotate(${(t * 360 * 1.4) % 360}deg)"></span>`
+    : taken ? '<svg class="ico" viewBox="0 0 24 24" style="width:18px;height:18px"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+    : '<svg class="ico" viewBox="0 0 24 24" style="width:18px;height:18px;stroke-width:2.6"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  fadeSwap($('dispLbl'), t, [17.75, 18.5], ['Dispense a dose', 'Dispensing…', 'Next dose in 6 h 0 min']);
+  press($('dispBtn'), t, 17.75);
+  $('fCount').textContent = taken ? '1 of 3 in the last 24 h' : '0 of 3 in the last 24 h';
+  $('fBar').style.transform = `scaleX(${(eo(lin(t, 18.5, 18.95)) / 3).toFixed(3)})`;
+  const glow = dispensing ? 0.5 + 0.5 * Math.sin((t - 17.75) * 10) : 0;
+  $('fComp').style.boxShadow = `0 0 ${(18 * glow).toFixed(1)}px rgba(34,211,238,${(0.8 * glow).toFixed(2)})`;
+  const t2 = eo(lin(t, 18.55, 18.85)) * (1 - lin(t, 19.5, 19.68));
+  $('toast2').style.opacity = t2.toFixed(3); $('toast2').style.transform = `translateY(${((1 - eo(lin(t, 18.55, 18.85))) * 22).toFixed(1)}px)`;
+
+  touches(t);
+}
+window.__render = render;
+const qs = new URLSearchParams(location.search);
+Promise.all([document.fonts.ready]).then(() => {
+  window.__ready = true;
+  if (qs.has('t')) render(parseFloat(qs.get('t')));
+  else { const t0 = performance.now(); const loop = (now) => { render((now - t0) / 1000); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+});
+</script>
+</body>
+</html>

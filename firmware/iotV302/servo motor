@@ -1,0 +1,99 @@
+#include <Wire.h>
+#include <Adafruit_PWMServoDriver.h>
+
+Adafruit_PWMServoDriver pwm = Adafruit_PWMServoDriver(0x40);
+
+// Servo channels
+#define SERVO0 0
+#define SERVO1 1
+#define SERVO2 2
+
+// SG90 pulse limits
+#define SERVOMIN 110
+#define SERVOMAX 510
+
+int defaultAngle = 90;
+
+// 🔧 SPEED CONTROL (lower = faster, higher = slower)
+int servoSpeedDelay = 20;   // ms between angle steps (change this)
+
+// Convert angle to pulse
+int angleToPulse(int angle) {
+  return map(angle, 0, 180, SERVOMIN, SERVOMAX);
+}
+
+// Smooth servo movement
+void moveServoSmooth(int channel, int startAngle, int targetAngle) {
+  if (startAngle < targetAngle) {
+    for (int a = startAngle; a <= targetAngle; a++) {
+      pwm.setPWM(channel, 0, angleToPulse(a));
+      delay(servoSpeedDelay);
+    }
+  } else {
+    for (int a = startAngle; a >= targetAngle; a--) {
+      pwm.setPWM(channel, 0, angleToPulse(a));
+      delay(servoSpeedDelay);
+    }
+  }
+}
+
+// ---------- start-up -------
+void servostartup(){
+  moveServoSmooth(SERVO0, defaultAngle, 60);
+  delay(100);
+  moveServoSmooth(SERVO1, defaultAngle, 60);
+  delay(100);
+  moveServoSmooth(SERVO2, defaultAngle, 60);
+  delay(100);
+  moveServoSmooth(SERVO0, 60, 120);
+  delay(100);
+  moveServoSmooth(SERVO1, 60, 120);
+  delay(100);
+  moveServoSmooth(SERVO2, 60, 120);
+  delay(100);
+  moveServoSmooth(SERVO0, 120, defaultAngle);
+  delay(100);
+  moveServoSmooth(SERVO1, 120, defaultAngle);
+  delay(100);
+  moveServoSmooth(SERVO2, 120, defaultAngle);
+  delay(100);
+}
+
+// ----- FUNCTIONS (2 per servo) -----
+void func1() { moveServoSmooth(SERVO0, defaultAngle, 30); }
+void func2() { moveServoSmooth(SERVO0, defaultAngle, 150); delay(10000); moveServoSmooth(SERVO0, 150, defaultAngle); }
+
+void func3() { moveServoSmooth(SERVO1, defaultAngle, 30);   }
+void func4() { moveServoSmooth(SERVO1, defaultAngle, 150); delay(10000); moveServoSmooth(SERVO1, 135, defaultAngle); }
+
+void func5() { moveServoSmooth(SERVO2, defaultAngle, 30);  }
+void func6() { moveServoSmooth(SERVO2, defaultAngle, 150); delay(10000); moveServoSmooth(SERVO2, 120, defaultAngle); }
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  pwm.begin();
+  pwm.setPWMFreq(50);
+  
+  // Set all servos to default 90°
+  pwm.setPWM(SERVO0, 0, angleToPulse(defaultAngle));
+  pwm.setPWM(SERVO1, 0, angleToPulse(defaultAngle));
+  pwm.setPWM(SERVO2, 0, angleToPulse(defaultAngle));
+  servostartup();
+
+
+  Serial.println("Type 1-6 to move servos | Adjust servoSpeedDelay to control speed");
+}
+
+void loop() {
+  if (Serial.available()) {
+    char cmd = Serial.read();
+
+    if (cmd == '1') func1();
+    else if (cmd == '2') func2();
+    else if (cmd == '3') func3();
+    else if (cmd == '4') func4();
+    else if (cmd == '5') func5();
+    else if (cmd == '6') func6();
+  }
+}

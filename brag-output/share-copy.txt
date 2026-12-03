@@ -1,0 +1,10 @@
+Check up first. Medicine only when it's safe.
+
+Baymax measures your vitals, asks how you feel, checks one safety question — and only then releases a single, correctly dosed tablet from a locked compartment. After that, the button turns into "Next dose in 6 h 0 min".
+
+20 seconds, start to dose: home → vitals (72 bpm · 98% · 36.6 °C) → symptoms → one quick question → self-care result → dispense.
+
+Short version (for X / Threads):
+From vitals to one safely dispensed tablet in 20 seconds. Baymax checks you first, then dose-locks the medicine.
+
+Note: Baymax is a prototype, not a medical device. The video uses a fictional user and demo readings.

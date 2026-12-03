@@ -1,0 +1,25 @@
+# Baymax firmware — Arduino library requirements
+#
+# Install with the Arduino IDE Library Manager (Tools > Manage Libraries), or from
+# the CLI with arduino-cli:
+#
+#     arduino-cli core install esp32:esp32
+#     arduino-cli lib install "SparkFun MAX3010x Pulse and Proximity Sensor Library" \
+#                             "Adafruit GFX Library" "Adafruit SSD1306" \
+#                             "Adafruit MLX90614 Library" "Adafruit PWM Servo Driver Library"
+#
+# Board package (required first — provides Wire, BluetoothSerial and the BLE stack):
+#   esp32 by Espressif Systems
+#
+# Board: ESP32 Dev Module · 115200 baud
+
+SparkFun MAX3010x Pulse and Proximity Sensor Library  # "MAX30105.h" "heartRate.h" — MAX30102 HR + SpO2
+Adafruit GFX Library                # <Adafruit_GFX.h>            — display primitives
+Adafruit SSD1306                    # <Adafruit_SSD1306.h>        — 0.96" 128x64 I2C OLED
+Adafruit MLX90614 Library           # <Adafruit_MLX90614.h>       — IR body temperature
+Adafruit PWM Servo Driver Library   # <Adafruit_PWMServoDriver.h> — PCA9685 16-ch servo driver
+
+# Bundled with the esp32 board package — do NOT install separately:
+#   <Wire.h>            I2C
+#   <BluetoothSerial.h> Bluetooth Classic (SPP)
+#   <BLEDevice.h> <BLEServer.h> <BLEUtils.h> <BLE2902.h>   BLE GATT

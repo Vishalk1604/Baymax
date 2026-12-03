@@ -1,64 +1,68 @@
-# ── Secrets — NEVER commit ─────────────────────────────────────────────────
-# .env holds the NVIDIA and Geoapify API keys (read by lib/config/app_config.dart).
-# Copy .env.example to .env and fill in your own key.
+# ── Secrets ────────────────────────────────────────────────────────────────
 .env
 .env.*
 !.env.example
-
-# Machine-specific SDK paths written by the Flutter tooling.
-android/local.properties
-android/key.properties
 *.jks
 *.keystore
+**/local.properties
+**/key.properties
 
-# Miscellaneous
-*.class
-*.log
-*.pyc
-*.swp
-.DS_Store
-.atom/
-.build/
-.buildlog/
-.history
-.svn/
-.swiftpm/
-migrate_working_dir/
-
-# IntelliJ related
+# ── Flutter / Dart build output (app/) ─────────────────────────────────────
+app/build/
+app/.dart_tool/
+app/.flutter-plugins
+app/.flutter-plugins-dependencies
+app/.pub-cache/
+app/.pub/
+app/coverage/
+**/android/.gradle/
+**/android/.kotlin/
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
 *.iml
 *.ipr
 *.iws
 .idea/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# ── Arduino / PlatformIO build output (firmware/) ──────────────────────────
+firmware/**/build/
+firmware/**/.pio/
+*.hex
+*.elf
+*.bin
 
-# Flutter/Dart/Pub related
-**/doc/api/
-**/ios/Flutter/.last_build_id
-.dart_tool/
-.flutter-plugins-dependencies
-.pub-cache/
-.pub/
-/build/
-/coverage/
+# ── CAD scratch (hardware/) ────────────────────────────────────────────────
+# FreeCAD/Fusion write backups next to the model; the model itself is tracked.
+*.FCBak
+*.f3z.lock
+~$*
 
-# Symbolication related
-app.*.symbols
+# ── OS / editor ────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.swp
+.vscode/
+.claude/
 
-# Obfuscation related
-app.*.map.json
+# ── Website (website/) ────────────────────────────────────────────────────
+website/node_modules/
+website/dist/
+website/.vercel/
 
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
-
-# Firebase Local Emulator Suite data (local test accounts and documents)
-.emulator-data/
-firebase-debug.log
-firestore-debug.log
-ui-debug.log
+# ── Kept out of this public repo ──────────────────────────────────────────
+# Reports, review and presentation documents (personal details of the team
+# and the reviewing doctor). The markdown docs in docs/ are tracked.
+/*.docx
+/*.pdf
+docs/*.docx
+docs/*.pdf
+# Chat photos and exports
+assets/WhatsApp*
+# Third-party CAD downloads: large, and not ours to redistribute
+hardware/
+# Rendered video frames; regenerate from brag-output/work/phone.html
+brag-output/work/frames/
+brag-output/work/check/
