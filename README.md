@@ -1,10 +1,13 @@
 # Baymax — Personal Health Companion
 
+**Live site: [ai-baymax-health-companion.vercel.app](https://ai-baymax-health-companion.vercel.app/)**
+
 A health-monitoring system in two halves: a **wearable/desktop ESP32 device** that measures heart
 rate, SpO₂ and body temperature, and a **Flutter app** that drives the device over Bluetooth, runs
 guided check-ups, keeps medicines (with reminders and dispensing) and clinic visits, and gives
 cautious over-the-counter guidance. An LLM only reads the symptom description; the decision is
 made by a rule-based, doctor-reviewed recommendation and safety engine (`app/lib/baymax/`).
+When it is safe, the device releases one dose from a locked compartment.
 
 The device is not a passive sensor. The app sends a `start` command; the firmware walks the user
 through the measurement (*"place finger on sensor"* → *"bring sensor near forehead"*), averages
@@ -17,14 +20,14 @@ across samples, shows progress on an OLED, and returns a single clean reading to
 | Path | What's in it |
 |---|---|
 | `app/` | Flutter application (Android · Windows · Web). |
-| `website/` | Product website (Vite + three.js): a 3D model of the device, the check-up and dispensing flow, and the app. Deploys on Vercel with Root Directory `website`. |
+| `website/` | Product website (Vite + three.js), live at [ai-baymax-health-companion.vercel.app](https://ai-baymax-health-companion.vercel.app/). See [Website](#website). |
 | `brag-output/` | A 20-second phone-screen loop of the app in use (MP4/WebM) and the HTML it is rendered from. |
 | `firmware/` | ESP32 Arduino sketches — sensor drivers, the app-integrated state machine, and iterative revisions `iotV1` → `iotV302`. |
 | `firmware/_drafts/` | Loose single-file sketch revisions kept for reference (`iotv3.ino` here differs from `firmware/iotv3/`). |
 | `hardware/` | CAD component models for the enclosure (kept locally, not in this repo: third-party downloads). |
-| `docs/` | Implementation notes, the clinical review write-up, and presentation material. |
+| `docs/` | Implementation, redesign and setup notes. The reports, the doctor review and presentation files are kept out of this public repo. |
 | `docs/firmware/` | Firmware guides: Bluetooth setup, Flutter integration protocol, wiring diagrams, testing checklist. |
-| `assets/` | Renders, posters and photographs of the build. |
+| `assets/` | Renders, posters and branding. |
 
 ---
 
@@ -36,7 +39,7 @@ across samples, shows progress on an OLED, and returns a single clean reading to
 | **MAX30102** | Heart rate + SpO₂ (pulse oximetry) |
 | **MLX90614** | Non-contact infrared body temperature |
 | **SSD1306 OLED** (0.96", 128×64, I²C) | On-device instructions and live readings |
-| **PCA9685** + **SG90** servos | 16-channel PWM driver for the animatronic head |
+| **PCA9685** + 3 × **SG90** servos | 16-channel PWM driver; each servo tilts one way or the other to open one of six medicine compartments |
 
 ---
 
@@ -87,7 +90,7 @@ spring-driven interactions, the bundled Figtree font, and light/dark themes.
 ### Configuration
 
 > **Current state:** Firebase and the AI key are disconnected while they're being set up again
-> (`lib/firebase_options.dart` holds placeholder `demo-baymax` options and `.env` is blank).
+> (`app/lib/firebase_options.dart` holds placeholder `demo-baymax` options and `app/.env` is blank).
 > Everything can be tested locally with the Firebase emulators and an offline symptom matcher —
 > see [`app/TESTING.md`](app/TESTING.md), which also lists the steps to reconnect.
 
@@ -100,12 +103,12 @@ cd app
 cp .env.example .env
 ```
 
-`.env` is gitignored — **do not commit it**. The key is compiled in at build time, so every
+`app/.env` is gitignored — **do not commit it**. The key is compiled in at build time, so every
 `flutter run` / `flutter build` needs `--dart-define-from-file=.env` (the Android Studio run
 configuration already passes it). Without it the app still runs, but symptom analysis reports a
 missing-key error. Anything compiled into an APK can be extracted, so for a public release move the
-LLM call behind a server-side proxy (e.g. a Firebase Cloud Function). The Firebase config in `lib/firebase_options.dart`
-and `android/app/google-services.json` contains client identifiers that are public by design;
+LLM call behind a server-side proxy (e.g. a Firebase Cloud Function). The Firebase config in `app/lib/firebase_options.dart`
+and `app/android/app/google-services.json` contains client identifiers that are public by design;
 protect that project with Firebase Security Rules rather than by hiding those files.
 
 ---
@@ -131,13 +134,38 @@ command/response protocol if you want to talk to the device without the app.
 
 ---
 
+## Website
+
+Live at **[ai-baymax-health-companion.vercel.app](https://ai-baymax-health-companion.vercel.app/)**:
+a 3D model of the device you can take apart part by part, the check-up and dispensing flow played
+out as you scroll, the six safety walls with example cases, and a live animation of the app.
+
+Plain Vite and three.js, no framework:
+
+```bash
+cd website
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # writes website/dist
+```
+
+It is deployed on Vercel from `master` (Root Directory `website`, framework Vite; the settings are
+in [`website/vercel.json`](website/vercel.json)), so every push to `master` redeploys it.
+
+- The device model is built in code (`website/src/scene/device.js`) and follows the firmware:
+  three servos, six compartments.
+- The phone in the App section is a live HTML animation
+  ([`website/public/media/app-demo.html`](website/public/media/app-demo.html)), not a video. It
+  only animates while it is on screen. The same loop as a video is in `brag-output/`.
+
+---
+
 ## Status
 
 Working prototype with a production-grade app UI (2026-11 rebuild): analyzer clean, 36 engine
-tests passing, every screen walked through on the Android emulator in light and dark mode. Before a
-release: reconnect Firebase and the AI key (ideally behind a server-side proxy), set a real
-application ID and release signing. `app/` has uncommitted changes on top of its last commit, so
-check `git status` there before building on it.
+tests passing, every screen walked through on the Android emulator in light and dark mode. The
+website is live. Before a release of the app: reconnect Firebase and the AI key (ideally behind a
+server-side proxy), set a real application ID and release signing.
 
 > **Not a medical device.** Consumer-grade sensors, no clinical validation, no regulatory clearance.
 > Nothing it reports should be used to make a medical decision.
